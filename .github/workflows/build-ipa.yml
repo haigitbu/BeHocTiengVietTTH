@@ -8,7 +8,7 @@ on:
 jobs:
   build-ipa:
     name: Build BeHocTiengVietTTH.ipa
-    runs-on: macos-latest
+    runs-on: macos-14
 
     steps:
       - name: Checkout source code
