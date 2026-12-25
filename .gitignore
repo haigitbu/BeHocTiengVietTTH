@@ -1,0 +1,7 @@
+build/
+*.xcodeproj/
+*.xcworkspace/
+.DS_Store
+__pycache__/
+*.pyc
+tools/

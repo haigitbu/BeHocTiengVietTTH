@@ -1,0 +1,56 @@
+name: Build iOS IPA (iPadOS 15+)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build BeHocTiengVietTTH.ipa
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release .app for iOS/iPadOS 15+
+        run: |
+          xcodebuild \
+            -project BeHocTiengVietTTH.xcodeproj \
+            -scheme BeHocTiengVietTTH \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Verify www bundle & package .ipa
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/BeHocTiengVietTTH.app"
+          if [ ! -f "$APP_PATH/www/index.html" ] || [ ! -f "$APP_PATH/www/assets/audio/ph_a.mp3" ] || [ ! -f "$APP_PATH/www/assets/audio/sent_11.mp3" ] || [ ! -f "$APP_PATH/www/assets/fonts/andika-400-viet.woff2" ]; then
+            echo "ERROR: www/index.html, fonts, or audio files not found inside app bundle!"
+            ls -la "$APP_PATH"
+            exit 1
+          fi
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -r -9 ../../BeHocTiengVietTTH.ipa Payload
+          ls -lh ../../BeHocTiengVietTTH.ipa
+
+      - name: Upload BeHocTiengVietTTH.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeHocTiengVietTTH-iPadOS15-IPA
+          path: BeHocTiengVietTTH.ipa
+          retention-days: 30
